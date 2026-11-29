@@ -44,7 +44,7 @@ flowchart LR
 ```bash
 git clone https://github.com/natalia-stepanov-dev/packt-iiot-opcua-data-flow.git
 cd packt-iiot-opcua-data-flow
-nvm use   # only if you use nvm
+nvm install   # only if you use nvm; installs the version from .nvmrc if needed
 ```
 
 OPC UA server:
