@@ -26,6 +26,21 @@ services:
       # By default, InfluxDB sends usage data to InfluxData
       INFLUXD_REPORTING_DISABLED: "true"
 
+  opcua-server:
+    build: ./opcua-server
+    # Endpoint URLs use this name, not the container ID
+    hostname: gateway
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:26543:26543"
+    volumes:
+      # Keeps the server certificate when the container is recreated
+      - opcua-pki:/home/node/.config/node-opcua-default-nodejs
+    environment:
+      OPCUA_USER: ${OPCUA_USER:?set OPCUA_USER in .env}
+      OPCUA_PASSWORD: ${OPCUA_PASSWORD:?set OPCUA_PASSWORD in .env}
+
 volumes:
   influxdb-data:
   influxdb-config:
+  opcua-pki:

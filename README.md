@@ -27,14 +27,14 @@ flowchart LR
 
 - `opcua-server/` - OPC UA server (Node.js, node-opcua)
 - `node-red/` - Node-RED edge: settings, flow, tests
-- `compose.yaml` - InfluxDB (Docker Compose)
+- `compose.yaml` - InfluxDB and the OPC UA server (Docker Compose)
 
 ## Requirements
 
 - Linux (tested on Debian 12)
 - Node.js 22.13 or newer (the project uses 24, see `.nvmrc`)
-- For InfluxDB: Docker with the Compose plugin (tested with Docker 29.9.3
-  and Compose 5.7.1)
+- Docker with the Compose plugin (tested with Docker 29.9.3 and
+  Compose 5.7.1)
 - For CPU temperature: a hardware sensor (`coretemp`, `k10temp` or
   `cpu_thermal`). Without a sensor the value has the status
   `BadOutOfService`.
@@ -45,31 +45,19 @@ flowchart LR
 git clone https://github.com/natalia-stepanov-dev/packt-iiot-opcua-data-flow.git
 cd packt-iiot-opcua-data-flow
 nvm install   # only if you use nvm; installs the version from .nvmrc if needed
-```
-
-OPC UA server:
-
-```bash
-cd opcua-server
-npm ci
-OPCUA_USER=gateway OPCUA_PASSWORD='<your password>' npm run dev
-```
-
-InfluxDB (in the repository folder):
-
-```bash
 cp .env.example .env
 ```
 
-In `.env`, set the password and the admin token. Random values are fine:
-`openssl rand -hex 32`. Then start the database:
+In `.env`, set the passwords and the admin token. Random values are fine:
+`openssl rand -hex 32`. Then start InfluxDB and the OPC UA server:
 
 ```bash
 docker compose up -d
 ```
 
-The first start creates the user `admin`, the organization `iiot` and the
-bucket `gateway`. The database is only reachable on http://127.0.0.1:8086.
+The first start creates the InfluxDB user `admin`, the organization `iiot`
+and the bucket `gateway`. InfluxDB is only reachable on
+http://127.0.0.1:8086, the OPC UA server on opc.tcp://127.0.0.1:26543.
 
 Node-RED needs its own token that can only write to `gateway`. Find the
 bucket ID and create the token:
@@ -83,23 +71,33 @@ docker compose exec influxdb influx auth create --org iiot \
 InfluxDB shows the token only once. Put it into `.env` as
 `INFLUX_NODERED_TOKEN`.
 
-Node-RED (second terminal, in the repository folder, same user and
-password, a device name and the token from `.env`):
+Node-RED (second terminal, in the repository folder):
 
 ```bash
 npm install -g node-red@5.0.9
 cd node-red
 npm ci
 INFLUX_NODERED_TOKEN="$(sed -n 's/^INFLUX_NODERED_TOKEN=//p' ../.env)" \
-  OPCUA_USER=gateway OPCUA_PASSWORD='<your password>' GATEWAY_DEVICE=laptop \
-  node-red -u .
+  OPCUA_USER="$(sed -n 's/^OPCUA_USER=//p' ../.env)" \
+  OPCUA_PASSWORD="$(sed -n 's/^OPCUA_PASSWORD=//p' ../.env)" \
+  GATEWAY_DEVICE=laptop node-red -u .
 ```
 
-The command takes only this token from `.env`, so Node-RED does not get
-the admin token. Then open http://127.0.0.1:1880.
+The command takes only these three values from `.env`, so Node-RED does
+not get the admin token. Then open http://127.0.0.1:1880.
 
 To see the data, open Data Explorer on http://127.0.0.1:8086: bucket
 `gateway`, field `value`.
+
+To run the server without Docker (for development), stop the container
+first: both use port 26543.
+
+```bash
+docker compose stop opcua-server
+cd opcua-server
+npm ci
+OPCUA_USER=gateway OPCUA_PASSWORD='<your password>' npm run dev
+```
 
 ## Configuration
 
@@ -116,7 +114,9 @@ The server stops with an error if the user name or password is missing.
 Node-RED stops with an error if `GATEWAY_DEVICE` is missing or uses other
 characters, or if `INFLUX_NODERED_TOKEN` is missing.
 
-InfluxDB reads its settings from `.env`, see `.env.example`.
+InfluxDB reads its settings from `.env`, see `.env.example`. Docker
+Compose passes only `OPCUA_USER` and `OPCUA_PASSWORD` to the server;
+`OPCUA_PORT` and `LOG_LEVEL` work only without Docker.
 
 ## Data
 
@@ -131,7 +131,8 @@ URI in `NamespaceArray` (`ns=0;i=2255`). Do not use a fixed index.
 | `Gateway.Disk.Usage`      | AnalogItem, 0-100 | %    |
 | `Gateway.Uptime`          | AnalogUnitType    | s    |
 
-All nodes are read-only. Disk usage is measured for `/`.
+All nodes are read-only. Disk usage is measured for `/`. In Docker,
+this is the partition with the Docker data.
 
 Security mode: `SignAndEncrypt`. Security policies: `Basic256Sha256`,
 `Aes128_Sha256_RsaOaep`, `Aes256_Sha256_RsaPss`. The server also lists an
@@ -146,8 +147,8 @@ endpoint with `None`, but only to show its addresses. A session with
 ```
 
 The server tests start their own server on port 26544. They can run
-while `npm run dev` is running. The temperature test is skipped on
-machines without a sensor.
+while the server on port 26543 is running. The temperature test is
+skipped on machines without a sensor.
 
 GitHub Actions runs these tests on every push to `main` and on pull
 requests, together with lint, the format check (server only) and
@@ -157,6 +158,8 @@ requests, together with lint, the format check (server only) and
 
 - The server accepts every client certificate. The connection is
   encrypted and needs a password, but the client is not checked.
+- Node-RED accepts every server certificate. The connection is
+  encrypted, but the server is not checked.
 - The Node-RED editor has no password. It is only reachable on
   `127.0.0.1`. Do not make port 1880 reachable from a network.
 - node-red-contrib-opcua writes the OPC UA password to the log when a
@@ -166,17 +169,19 @@ requests, together with lint, the format check (server only) and
   vulnerabilities. `node-red/package.json` replaces it with 2.187.18
   (`overrides`). Check this after every update of the plugin.
 - The OPC UA address in the flow is fixed: `opc.tcp://localhost:26543`.
-- With the commands above, the OPC UA password stays in the shell history.
-  The InfluxDB secrets and the Node-RED token come from `.env`. The OPC UA
-  password will move there with Docker Compose.
+- The development command for the server keeps the OPC UA password in
+  the shell history.
 - Node-RED writes to InfluxDB directly and has no buffer. If InfluxDB
   cannot be reached, the points are lost. The flow logs the first error
   and, when writing works again, how many points were not written. The
   http request node itself also logs an error for every point.
+- Tested only on Linux. On macOS and Windows, Docker runs containers in
+  a virtual machine, so the server would show the values of that
+  machine.
 
 ## Next steps
 
-- Docker Compose for the server and Node-RED
+- Docker Compose for Node-RED
 - A buffer between the edge and InfluxDB: MQTT and Telegraf
 - Grafana dashboards and alerts
 
