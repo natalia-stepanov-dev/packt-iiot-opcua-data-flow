@@ -6,6 +6,7 @@ const {
   namespaceIndexOf,
   createStaleCounter,
   createWriteFailureCounter,
+  influxWriteUrl,
 } = require("../lib/to-line-protocol.js");
 
 // A real message from the OPC UA client node (25.11.2026)
@@ -128,4 +129,24 @@ test("the first write after failed ones gives one summary", () => {
   );
   // Not a summary for every good write, that would be 5 lines a second
   assert.equal(failures.ok(), null);
+});
+
+test("influxWriteUrl adds the write path and the parameters", () => {
+  assert.strictEqual(
+    influxWriteUrl("http://influxdb:8086"),
+    "http://influxdb:8086/api/v2/write?org=iiot&bucket=gateway&precision=ms",
+  );
+});
+
+test("influxWriteUrl ignores a slash at the end of the base URL", () => {
+  assert.strictEqual(
+    influxWriteUrl("http://influxdb:8086/"),
+    "http://influxdb:8086/api/v2/write?org=iiot&bucket=gateway&precision=ms",
+  );
+});
+
+test("influxWriteUrl throws on a value that is not a URL", () => {
+  assert.throws(() => influxWriteUrl("influxdb:8086"), {
+    code: "ERR_INVALID_URL",
+  });
 });

@@ -8,6 +8,16 @@ if (!process.env.INFLUX_NODERED_TOKEN) {
   throw new Error("INFLUX_NODERED_TOKEN is not set, see .env.example");
 }
 
+// No default: "localhost" looks right, but inside a container it is wrong
+if (!process.env.OPCUA_ENDPOINT) {
+  throw new Error("OPCUA_ENDPOINT is not set, see README");
+}
+if (!process.env.INFLUX_URL) {
+  throw new Error("INFLUX_URL is not set, see README");
+}
+// A wrong value fails here, at start, not later on every message
+lineProtocol.influxWriteUrl(process.env.INFLUX_URL);
+
 const OPCUA_PASSWORD = process.env.OPCUA_PASSWORD;
 
 module.exports = {
@@ -15,8 +25,8 @@ module.exports = {
   flowFile: "flows.json",
   // Git diffs stay readable
   flowFilePretty: true,
-  // The editor has no password yet. Only this computer can open it
-  uiHost: "127.0.0.1",
+  // The editor has no password yet, so by default only this computer can open it
+  uiHost: process.env.UI_HOST ?? "127.0.0.1",
   // The file holds only ${VAR} names, real values come from the environment
   // With a key, another machine could not load the flows at all
   credentialSecret: false,

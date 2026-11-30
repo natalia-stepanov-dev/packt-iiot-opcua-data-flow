@@ -6,6 +6,8 @@ const path = require("node:path");
 process.env.OPCUA_PASSWORD = "Secret-42";
 process.env.GATEWAY_DEVICE = "test-device";
 process.env.INFLUX_NODERED_TOKEN = "test-token";
+process.env.OPCUA_ENDPOINT = "opc.tcp://test:26543";
+process.env.INFLUX_URL = "http://test:8086";
 
 const settings = require("../settings.js");
 
@@ -31,15 +33,22 @@ test("function nodes get the line protocol module", () => {
 });
 
 // A new process: this file has already loaded settings.js with all variables
-function loadSettingsWithout(variable) {
-  const env = { ...process.env };
-  delete env[variable];
-
+function loadSettings(env) {
   return spawnSync(process.execPath, ["-e", 'require("./settings.js")'], {
     cwd: path.join(__dirname, ".."),
     env,
     encoding: "utf8",
   });
+}
+
+function loadSettingsWithout(variable) {
+  const env = { ...process.env };
+  delete env[variable];
+  return loadSettings(env);
+}
+
+function loadSettingsWith(variable, value) {
+  return loadSettings({ ...process.env, [variable]: value });
 }
 
 test("Node-RED does not start without GATEWAY_DEVICE", () => {
@@ -55,4 +64,29 @@ test("Node-RED does not start without INFLUX_NODERED_TOKEN", () => {
 
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /INFLUX_NODERED_TOKEN/);
+});
+
+test("Node-RED does not start without OPCUA_ENDPOINT", () => {
+  const result = loadSettingsWithout("OPCUA_ENDPOINT");
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /OPCUA_ENDPOINT/);
+});
+
+test("Node-RED does not start without INFLUX_URL", () => {
+  const result = loadSettingsWithout("INFLUX_URL");
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /INFLUX_URL/);
+});
+
+test("Node-RED does not start with an INFLUX_URL that is not a URL", () => {
+  const result = loadSettingsWith("INFLUX_URL", "influxdb:8086");
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /ERR_INVALID_URL/);
+});
+
+test("without UI_HOST the editor is only open on this computer", () => {
+  assert.equal(settings.uiHost, "127.0.0.1");
 });

@@ -36,6 +36,13 @@ function toLineProtocol(msg, { device }) {
   return `gateway,device=${device},signal=${signal} ${fields} ${time}`;
 }
 
+// precision=ms must match the time that toLineProtocol writes
+function influxWriteUrl(baseUrl) {
+  const url = new URL("/api/v2/write", baseUrl);
+  url.search = "org=iiot&bucket=gateway&precision=ms";
+  return url.href;
+}
+
 // The topic is "ns=<index>;s=<id>". The flow keeps the index as a number
 function namespaceIndexOf(topic) {
   return Number(topic.split(";")[0].replace("ns=", ""));
@@ -95,6 +102,7 @@ function createWriteFailureCounter() {
 module.exports = {
   checkDevice,
   toLineProtocol,
+  influxWriteUrl,
   namespaceIndexOf,
   createStaleCounter,
   createWriteFailureCounter,

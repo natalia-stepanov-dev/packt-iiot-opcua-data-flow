@@ -79,6 +79,8 @@ npm ci
 INFLUX_NODERED_TOKEN="$(sed -n 's/^INFLUX_NODERED_TOKEN=//p' ../.env)" \
   OPCUA_USER="$(sed -n 's/^OPCUA_USER=//p' ../.env)" \
   OPCUA_PASSWORD="$(sed -n 's/^OPCUA_PASSWORD=//p' ../.env)" \
+  OPCUA_ENDPOINT=opc.tcp://localhost:26543 \
+  INFLUX_URL=http://127.0.0.1:8086 \
   GATEWAY_DEVICE=laptop npx node-red -u .
 ```
 
@@ -100,18 +102,22 @@ OPCUA_USER=gateway OPCUA_PASSWORD='<your password>' npm run dev
 
 ## Configuration
 
-| Variable               | Used by          | Default  | Description                                 |
-| ---------------------- | ---------------- | -------- | ------------------------------------------- |
-| `OPCUA_USER`           | server, Node-RED | required | OPC UA user name                            |
-| `OPCUA_PASSWORD`       | server, Node-RED | required | OPC UA password                             |
-| `GATEWAY_DEVICE`       | Node-RED         | required | Device name in the data: A-Z a-z 0-9 \_ . - |
-| `INFLUX_NODERED_TOKEN` | Node-RED         | required | InfluxDB token, can only write to `gateway` |
-| `OPCUA_PORT`           | server           | 26543    | OPC UA port                                 |
-| `LOG_LEVEL`            | server           | info     | Log level                                   |
+| Variable               | Used by          | Default   | Description                                 |
+| ---------------------- | ---------------- | --------- | ------------------------------------------- |
+| `OPCUA_USER`           | server, Node-RED | required  | OPC UA user name                            |
+| `OPCUA_PASSWORD`       | server, Node-RED | required  | OPC UA password                             |
+| `GATEWAY_DEVICE`       | Node-RED         | required  | Device name in the data: A-Z a-z 0-9 \_ . - |
+| `INFLUX_NODERED_TOKEN` | Node-RED         | required  | InfluxDB token, can only write to `gateway` |
+| `OPCUA_ENDPOINT`       | Node-RED         | required  | OPC UA server address                       |
+| `INFLUX_URL`           | Node-RED         | required  | InfluxDB address without a path             |
+| `UI_HOST`              | Node-RED         | 127.0.0.1 | Address where the editor listens            |
+| `OPCUA_PORT`           | server           | 26543     | OPC UA port                                 |
+| `LOG_LEVEL`            | server           | info      | Log level                                   |
 
 The server stops with an error if the user name or password is missing.
 Node-RED stops with an error if `GATEWAY_DEVICE` is missing or uses other
-characters, or if `INFLUX_NODERED_TOKEN` is missing.
+characters, if `INFLUX_NODERED_TOKEN`, `OPCUA_ENDPOINT` or `INFLUX_URL` is
+missing, or if `INFLUX_URL` is not a URL.
 
 InfluxDB reads its settings from `.env`, see `.env.example`. Docker
 Compose passes only `OPCUA_USER` and `OPCUA_PASSWORD` to the server;
@@ -172,7 +178,6 @@ vulnerability check `npm run audit:check`. See `.github/workflows/ci.yml`.
   vulnerability check ignores only moderate issues inside this npm
   (`node-red/scripts/audit-check.js`). Node-RED uses this npm to install
   nodes and modules from the editor; `node-red/settings.js` turns this off.
-- The OPC UA address in the flow is fixed: `opc.tcp://localhost:26543`.
 - The development command for the server keeps the OPC UA password in
   the shell history.
 - Node-RED writes to InfluxDB directly and has no buffer. If InfluxDB
