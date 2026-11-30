@@ -24,6 +24,11 @@ module.exports = {
   functionGlobalContext: {
     lineProtocol,
   },
+  // Installs use the npm inside Node-RED, which has known vulnerabilities
+  externalModules: {
+    palette: { allowInstall: false },
+    modules: { allowInstall: false },
+  },
   logging: {
     // The OPC UA nodes print the password when a connection fails
     // Node-RED calls the handlers in this order, so this one must be first

@@ -170,7 +170,8 @@ vulnerability check `npm run audit:check`. See `.github/workflows/ci.yml`.
 - Node-RED 5.0.10 includes its own npm with moderate vulnerabilities
   (glob, minimatch). overrides cannot replace them. For Node-RED, the
   vulnerability check ignores only moderate issues inside this npm
-  (`node-red/scripts/audit-check.js`).
+  (`node-red/scripts/audit-check.js`). Node-RED uses this npm to install
+  nodes and modules from the editor; `node-red/settings.js` turns this off.
 - The OPC UA address in the flow is fixed: `opc.tcp://localhost:26543`.
 - The development command for the server keeps the OPC UA password in
   the shell history.
