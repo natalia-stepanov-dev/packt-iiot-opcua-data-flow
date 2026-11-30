@@ -74,13 +74,12 @@ InfluxDB shows the token only once. Put it into `.env` as
 Node-RED (second terminal, in the repository folder):
 
 ```bash
-npm install -g node-red@5.0.9
 cd node-red
 npm ci
 INFLUX_NODERED_TOKEN="$(sed -n 's/^INFLUX_NODERED_TOKEN=//p' ../.env)" \
   OPCUA_USER="$(sed -n 's/^OPCUA_USER=//p' ../.env)" \
   OPCUA_PASSWORD="$(sed -n 's/^OPCUA_PASSWORD=//p' ../.env)" \
-  GATEWAY_DEVICE=laptop node-red -u .
+  GATEWAY_DEVICE=laptop npx node-red -u .
 ```
 
 The command takes only these three values from `.env`, so Node-RED does
@@ -151,8 +150,8 @@ while the server on port 26543 is running. The temperature test is
 skipped on machines without a sensor.
 
 GitHub Actions runs these tests on every push to `main` and on pull
-requests, together with lint, the format check (server only) and
-`npm audit --omit=dev`. See `.github/workflows/ci.yml`.
+requests, together with lint, the format check (server only) and the
+vulnerability check `npm run audit:check`. See `.github/workflows/ci.yml`.
 
 ## Known limitations
 
@@ -168,6 +167,10 @@ requests, together with lint, the format check (server only) and
 - node-red-contrib-opcua 0.2.355 uses an old node-opcua version with known
   vulnerabilities. `node-red/package.json` replaces it with 2.187.18
   (`overrides`). Check this after every update of the plugin.
+- Node-RED 5.0.10 includes its own npm with moderate vulnerabilities
+  (glob, minimatch). overrides cannot replace them. For Node-RED, the
+  vulnerability check ignores only moderate issues inside this npm
+  (`node-red/scripts/audit-check.js`).
 - The OPC UA address in the flow is fixed: `opc.tcp://localhost:26543`.
 - The development command for the server keeps the OPC UA password in
   the shell history.

@@ -16,7 +16,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "dev": "node src/main.js | pino-pretty"
+    "dev": "node src/main.js | pino-pretty",
+    "audit:check": "npm audit --omit=dev"
   },
   "author": "Natalia Stepanov",
   "license": "MIT",
