@@ -41,8 +41,8 @@
         "topic": "",
         "payload": "",
         "payloadType": "date",
-        "x": 270,
-        "y": 280,
+        "x": 390,
+        "y": 400,
         "wires": [
             [
                 "10c9feab8b413fb6"
@@ -57,47 +57,12 @@
         "datatype": "String Array",
         "value": "",
         "name": "",
-        "x": 460,
-        "y": 280,
+        "x": 620,
+        "y": 400,
         "wires": [
             [
-                "45818ffb1b3adf3f"
+                "3aa74e153d9eadd5"
             ]
-        ]
-    },
-    {
-        "id": "45818ffb1b3adf3f",
-        "type": "OpcUa-Client",
-        "z": "b1828014b1a97944",
-        "endpoint": "df26a03461b8fe04",
-        "action": "subscribe",
-        "deadbandtype": "a",
-        "deadbandvalue": 1,
-        "time": "1",
-        "timeUnit": "s",
-        "certificate": "n",
-        "localfile": "",
-        "localkeyfile": "",
-        "securitymode": "None",
-        "securitypolicy": "None",
-        "useTransport": false,
-        "maxChunkCount": 1,
-        "maxMessageSize": 8192,
-        "receiveBufferSize": 8192,
-        "sendBufferSize": 8192,
-        "setstatusandtime": false,
-        "keepsessionalive": false,
-        "name": "namespace array",
-        "applicationName": "",
-        "applicationUri": "",
-        "x": 650,
-        "y": 280,
-        "wires": [
-            [
-                "3d5570da6e96c017"
-            ],
-            [],
-            []
         ]
     },
     {
@@ -113,8 +78,8 @@
         "targetType": "full",
         "statusVal": "",
         "statusType": "auto",
-        "x": 1580,
-        "y": 220,
+        "x": 1600,
+        "y": 400,
         "wires": []
     },
     {
@@ -122,18 +87,18 @@
         "type": "function",
         "z": "b1828014b1a97944",
         "name": "find namespace",
-        "func": "// subscriptionId is a known service message from the client\nif (msg.topic === \"subscriptionId\") {\n    return null;\n}\n\n// Anything else without a list is a problem. Someone must see it\nif (!Array.isArray(msg.payload)) {\n    node.error(`no namespace list, status ${JSON.stringify(msg.statusCode)}`, msg);\n    return null;\n}\n\nconst NAMESPACE_URI = \"urn:iiot-edge-gateway\";\nconst NODE_IDS = [\n    \"Gateway.Cpu.Usage\",\n    \"Gateway.Cpu.Temperature\",\n    \"Gateway.Memory.Usage\",\n    \"Gateway.Disk.Usage\",\n    \"Gateway.Uptime\",\n];\n\nconst index = msg.payload.indexOf(NAMESPACE_URI);\n// Better no data than data from another server\nif (index === -1) {\n    node.error(`namespace ${NAMESPACE_URI} not found`);\n    return null;\n}\n\n// Not ready: do not store the index, so the next namespace list tries again\nif (flow.get(\"dataReady\") !== true) {\n    return null;\n}\n\nconst previous = flow.get(\"ns\");\n// After a reconnect the list comes again. Same index, nothing to do\nif (index === previous) {\n    return null;\n}\n\n// The filter uses the new index at once, so old data stops now\nflow.set(\"ns\", index);\n\nif (previous !== undefined) {\n    node.warn(`namespace index changed from ${previous} to ${index}, restarting flows`);\n    // Only a restart removes old subscriptions inside the OPC UA nodes\n    return [null, {\n        method: \"POST\",\n        url: \"http://127.0.0.1:1880/flows\",\n        headers: { \"Node-RED-Deployment-Type\": \"reload\", \"Content-Type\": \"application/json\" },\n        payload: \"{}\",\n    }];\n}\n\nconst subscriptions = NODE_IDS.map((id) => ({ topic: `ns=${index};s=${id}`, payload: \"\" }));\nreturn [subscriptions, null];",
+        "func": "// Anything else without a list is a problem. Someone must see it\nif (!Array.isArray(msg.payload)) {\n    node.error(`no namespace list, status ${JSON.stringify(msg.statusCode)}`, msg);\n    return null;\n}\n\nconst NAMESPACE_URI = \"urn:iiot-edge-gateway\";\nconst NODE_IDS = [\n    \"Gateway.Cpu.Usage\",\n    \"Gateway.Cpu.Temperature\",\n    \"Gateway.Memory.Usage\",\n    \"Gateway.Disk.Usage\",\n    \"Gateway.Uptime\",\n];\n\nconst index = msg.payload.indexOf(NAMESPACE_URI);\n// Better no data than data from another server\nif (index === -1) {\n    node.error(`namespace ${NAMESPACE_URI} not found`);\n    return null;\n}\n\nconst previous = flow.get(\"ns\");\n// After a reconnect the list comes again. Same index, nothing to do\nif (index === previous) {\n    return null;\n}\n\n// The filter uses the new index at once, so old data stops now\nflow.set(\"ns\", index);\n\nif (previous !== undefined) {\n    node.warn(`namespace index changed from ${previous} to ${index}, restarting flows`);\n    // Only a restart removes old subscriptions inside the OPC UA nodes\n    return [null, {\n        method: \"POST\",\n        url: \"http://127.0.0.1:1880/flows\",\n        headers: { \"Node-RED-Deployment-Type\": \"reload\", \"Content-Type\": \"application/json\" },\n        payload: \"{}\",\n    }];\n}\n\nconst subscriptions = NODE_IDS.map((id) => ({ topic: `ns=${index};s=${id}`, payload: \"\" }));\nreturn [subscriptions, null];",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
         "initialize": "// Flow memory survives a deploy, so start without an old index\nflow.set(\"ns\", undefined);",
         "finalize": "",
         "libs": [],
-        "x": 860,
-        "y": 260,
+        "x": 1240,
+        "y": 220,
         "wires": [
             [
-                "3aa74e153d9eadd5"
+                "851502ae721021f3"
             ],
             [
                 "a3d09c32f1a3e330"
@@ -165,15 +130,13 @@
         "name": "data",
         "applicationName": "",
         "applicationUri": "",
-        "x": 1030,
-        "y": 240,
+        "x": 830,
+        "y": 400,
         "wires": [
             [
-                "bca8bfaf56d279b2"
+                "7ff77b1e0f2f05be"
             ],
-            [
-                "cbfc2fa050a8dbf2"
-            ],
+            [],
             []
         ]
     },
@@ -193,8 +156,8 @@
         "authType": "",
         "senderr": false,
         "headers": [],
-        "x": 1050,
-        "y": 300,
+        "x": 1450,
+        "y": 280,
         "wires": [
             []
         ]
@@ -211,8 +174,8 @@
         "initialize": "// One counter for the life of this node. See lib/to-line-protocol.js\nconst { createStaleCounter } = global.get(\"lineProtocol\");\ncontext.set(\"stale\", createStaleCounter());",
         "finalize": "",
         "libs": [],
-        "x": 1220,
-        "y": 220,
+        "x": 1240,
+        "y": 400,
         "wires": [
             [
                 "bcce6a2bdd9622a2"
@@ -235,8 +198,8 @@
         "authType": "bearer",
         "senderr": false,
         "headers": [],
-        "x": 1400,
-        "y": 220,
+        "x": 1420,
+        "y": 400,
         "wires": [
             [
                 "feda286b36964b06",
@@ -256,28 +219,80 @@
         "initialize": "// One counter for the life of this node. See lib/to-line-protocol.js\nconst { createWriteFailureCounter } = global.get(\"lineProtocol\");\ncontext.set(\"failures\", createWriteFailureCounter());",
         "finalize": "",
         "libs": [],
-        "x": 1590,
-        "y": 280,
+        "x": 1610,
+        "y": 460,
         "wires": [
             []
         ]
     },
     {
-        "id": "cbfc2fa050a8dbf2",
-        "type": "function",
+        "id": "7ff77b1e0f2f05be",
+        "type": "switch",
         "z": "b1828014b1a97944",
-        "name": "data ready",
-        "func": "// The data client drops subscriptions until its session is active\nif (msg.status === \"session active\") {\n    flow.set(\"dataReady\", true);\n} else if (msg.status === \"connecting\") {\n    flow.set(\"dataReady\", false);\n}\nreturn null;",
-        "outputs": 1,
-        "timeout": 0,
-        "noerr": 0,
-        "initialize": "",
-        "finalize": "",
-        "libs": [],
-        "x": 1210,
-        "y": 260,
+        "name": "by topic",
+        "property": "topic",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "ns=0;i=2255",
+                "vt": "str"
+            },
+            {
+                "t": "else"
+            }
+        ],
+        "checkall": "false",
+        "repair": false,
+        "outputs": 2,
+        "x": 1020,
+        "y": 340,
         "wires": [
-            []
+            [
+                "3d5570da6e96c017"
+            ],
+            [
+                "bca8bfaf56d279b2"
+            ]
         ]
+    },
+    {
+        "id": "851502ae721021f3",
+        "type": "link out",
+        "z": "b1828014b1a97944",
+        "name": "subscribe signals",
+        "mode": "link",
+        "links": [
+            "75cb1f1f1bf832b5"
+        ],
+        "x": 1405,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "75cb1f1f1bf832b5",
+        "type": "link in",
+        "z": "b1828014b1a97944",
+        "name": "subscribe signals",
+        "links": [
+            "851502ae721021f3"
+        ],
+        "x": 675,
+        "y": 340,
+        "wires": [
+            [
+                "3aa74e153d9eadd5"
+            ]
+        ]
+    },
+    {
+        "id": "f8cf929d85870d80",
+        "type": "comment",
+        "z": "b1828014b1a97944",
+        "name": "One OPC UA session: namespace list → 5 signal subscriptions → InfluxDB",
+        "info": "",
+        "x": 540,
+        "y": 140,
+        "wires": []
     }
 ]
