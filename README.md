@@ -27,12 +27,13 @@ flowchart LR
 
 - `opcua-server/` - OPC UA server (Node.js, node-opcua)
 - `node-red/` - Node-RED edge: settings, flow, tests
-- `compose.yaml` - InfluxDB and the OPC UA server (Docker Compose)
+- `compose.yaml` - InfluxDB, the OPC UA server and Node-RED (Docker Compose)
 
 ## Requirements
 
 - Linux (tested on Debian 12)
-- Node.js 22.13 or newer (the project uses 24, see `.nvmrc`)
+- For tests and development: Node.js 22.13 or newer (the project uses 24,
+  see `.nvmrc`)
 - Docker with the Compose plugin (tested with Docker 29.9.3 and
   Compose 5.7.1)
 - For CPU temperature: a hardware sensor (`coretemp`, `k10temp` or
@@ -44,23 +45,23 @@ flowchart LR
 ```bash
 git clone https://github.com/natalia-stepanov-dev/packt-iiot-opcua-data-flow.git
 cd packt-iiot-opcua-data-flow
-nvm install   # only if you use nvm; installs the version from .nvmrc if needed
 cp .env.example .env
 ```
 
-In `.env`, set the passwords and the admin token. Random values are fine:
-`openssl rand -hex 32`. Then start InfluxDB and the OPC UA server:
+In `.env`, set the passwords, the admin token and the device name. Random
+values are fine: `openssl rand -hex 32`. Then start InfluxDB, the OPC UA
+server and Node-RED:
 
 ```bash
 docker compose up -d
 ```
 
 The first start creates the InfluxDB user `admin`, the organization `iiot`
-and the bucket `gateway`. InfluxDB is only reachable on
-http://127.0.0.1:8086, the OPC UA server on opc.tcp://127.0.0.1:26543.
+and the bucket `gateway`.
 
-Node-RED needs its own token that can only write to `gateway`. Find the
-bucket ID and create the token:
+Node-RED needs its own token that can only write to `gateway`. Until you
+create it, Node-RED logs write errors (401). Find the bucket ID and create
+the token:
 
 ```bash
 docker compose exec influxdb influx bucket list --name gateway
@@ -69,11 +70,35 @@ docker compose exec influxdb influx auth create --org iiot \
 ```
 
 InfluxDB shows the token only once. Put it into `.env` as
-`INFLUX_NODERED_TOKEN`.
+`INFLUX_NODERED_TOKEN` and run `docker compose up -d` again: Compose
+starts Node-RED again with the new token.
 
-Node-RED (second terminal, in the repository folder):
+All services are only reachable from this computer:
+
+- Node-RED editor: http://127.0.0.1:1880. Deploy writes `node-red/flows.json`
+  in the repository.
+- InfluxDB: http://127.0.0.1:8086. To see the data, open Data Explorer:
+  bucket `gateway`, field `value`.
+- OPC UA server: opc.tcp://127.0.0.1:26543
+
+### Without Docker (for development)
+
+Stop the container first: it uses the same port.
+
+OPC UA server:
 
 ```bash
+docker compose stop opcua-server
+cd opcua-server
+npm ci
+OPCUA_USER=gateway OPCUA_PASSWORD='<your password>' npm run dev
+```
+
+Node-RED (in the repository folder):
+
+```bash
+nvm install   # only if you use nvm; installs the version from .nvmrc if needed
+docker compose stop node-red
 cd node-red
 npm ci
 INFLUX_NODERED_TOKEN="$(sed -n 's/^INFLUX_NODERED_TOKEN=//p' ../.env)" \
@@ -84,21 +109,8 @@ INFLUX_NODERED_TOKEN="$(sed -n 's/^INFLUX_NODERED_TOKEN=//p' ../.env)" \
   GATEWAY_DEVICE=laptop npx node-red -u .
 ```
 
-The command takes only these three values from `.env`, so Node-RED does
-not get the admin token. Then open http://127.0.0.1:1880.
-
-To see the data, open Data Explorer on http://127.0.0.1:8086: bucket
-`gateway`, field `value`.
-
-To run the server without Docker (for development), stop the container
-first: both use port 26543.
-
-```bash
-docker compose stop opcua-server
-cd opcua-server
-npm ci
-OPCUA_USER=gateway OPCUA_PASSWORD='<your password>' npm run dev
-```
+The command takes only these values from `.env`, so Node-RED does not get
+the admin token.
 
 ## Configuration
 
@@ -122,6 +134,9 @@ missing, or if `INFLUX_URL` is not a URL.
 InfluxDB reads its settings from `.env`, see `.env.example`. Docker
 Compose passes only `OPCUA_USER` and `OPCUA_PASSWORD` to the server;
 `OPCUA_PORT` and `LOG_LEVEL` work only without Docker.
+
+For Node-RED, Compose sets `OPCUA_ENDPOINT`, `INFLUX_URL` and `UI_HOST`
+itself; the other values come from `.env`.
 
 ## Data
 
@@ -190,7 +205,8 @@ vulnerability check `npm run audit:check`. See `.github/workflows/ci.yml`.
 
 ## Next steps
 
-- Docker Compose for Node-RED
+- First start without manual steps: an init script creates the tokens
+  for Node-RED and Telegraf
 - A buffer between the edge and InfluxDB: MQTT and Telegraf
 - Grafana dashboards and alerts
 

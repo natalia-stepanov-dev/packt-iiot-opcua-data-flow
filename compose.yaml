@@ -40,6 +40,27 @@ services:
       OPCUA_USER: ${OPCUA_USER:?set OPCUA_USER in .env}
       OPCUA_PASSWORD: ${OPCUA_PASSWORD:?set OPCUA_PASSWORD in .env}
 
+  node-red:
+    build: ./node-red
+    restart: unless-stopped
+    ports:
+      # The editor has no password yet
+      - "127.0.0.1:1880:1880"
+    volumes:
+      # Deploy in the editor writes flows.json straight into the repository
+      - ./node-red:/data
+    tmpfs:
+      # Hides node_modules of the host: the image has its own
+      - /data/node_modules
+    environment:
+      UI_HOST: 0.0.0.0
+      OPCUA_ENDPOINT: opc.tcp://opcua-server:26543
+      INFLUX_URL: http://influxdb:8086
+      GATEWAY_DEVICE: ${GATEWAY_DEVICE:?set GATEWAY_DEVICE in .env}
+      OPCUA_USER: ${OPCUA_USER:?set OPCUA_USER in .env}
+      OPCUA_PASSWORD: ${OPCUA_PASSWORD:?set OPCUA_PASSWORD in .env}
+      INFLUX_NODERED_TOKEN: ${INFLUX_NODERED_TOKEN:?set INFLUX_NODERED_TOKEN in .env}
+
 volumes:
   influxdb-data:
   influxdb-config:
