@@ -176,9 +176,10 @@ Node-RED release. Dependabot alerts report new findings.
 - The Node-RED editor has no password. Keep port 1880 on `127.0.0.1`.
 - node-red-contrib-opcua logs the OPC UA password when a connection
   fails. `node-red/settings.js` replaces it with `***`.
-- The plugin uses an old node-opcua with known vulnerabilities.
-  `node-red/package.json` replaces it with 2.187.18 (`overrides`).
-  Check this after every plugin update.
+- Some dependencies have known vulnerabilities. `node-red/package.json`
+  replaces them (`overrides`): node-opcua 2.187.18 (the plugin uses an
+  old one) and ws 7.5.14 (Node-RED pins 7.5.13). Check them after every
+  update.
 - Node-RED pins tar 7.5.22 and has its own npm, both with known
   vulnerabilities. Node-RED uses them only to install or upload nodes,
   and `node-red/settings.js` turns this off (`POST /nodes` returns 404).

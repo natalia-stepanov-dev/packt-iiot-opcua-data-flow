@@ -9,7 +9,8 @@
   "overrides": {
     "node-opcua": "2.187.18",
     "node-opcua-file-transfer": "2.187.18",
-    "flatted": "3.4.4"
+    "flatted": "3.4.4",
+    "ws@7.5.13": "7.5.14"
   },
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
