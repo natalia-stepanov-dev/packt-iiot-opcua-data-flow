@@ -252,7 +252,8 @@
                 "3d5570da6e96c017"
             ],
             [
-                "bca8bfaf56d279b2"
+                "bca8bfaf56d279b2",
+                "8e2f6b4c1a7d9e30"
             ]
         ]
     },
@@ -293,6 +294,46 @@
         "info": "",
         "x": 540,
         "y": 140,
+        "wires": []
+    },
+    {
+        "id": "5d1c0e7a9b3f4a21",
+        "type": "inject",
+        "z": "b1828014b1a97944",
+        "name": "tick every 5 s",
+        "props": [
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "5",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "tick",
+        "x": 1020,
+        "y": 500,
+        "wires": [
+            [
+                "8e2f6b4c1a7d9e30"
+            ]
+        ]
+    },
+    {
+        "id": "8e2f6b4c1a7d9e30",
+        "type": "function",
+        "z": "b1828014b1a97944",
+        "name": "silence watchdog",
+        "func": "// The code and its tests are in node-red/lib/silence-watchdog.js\nconst watchdog = context.get(\"watchdog\");\nconst now = global.get(\"monotonicNow\")();\n\n// It comes before any data. As a signal it would arm the watchdog\n// when no values come at all, and give a restart loop\nif (msg.topic === \"subscriptionId\") {\n    return null;\n}\n\nif (msg.topic !== \"tick\") {\n    watchdog.seen(now);\n    return null;\n}\n\nconst error = watchdog.check(now);\nif (error) {\n    node.error(error);\n    global.get(\"exitForRestart\")();\n}\nreturn null;",
+        "outputs": 0,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "// One watchdog for the life of this node. See lib/silence-watchdog.js\nconst createSilenceWatchdog = global.get(\"createSilenceWatchdog\");\n// In normal flow no 10 s window had 0 points (01.12.2026)\ncontext.set(\"watchdog\", createSilenceWatchdog(30_000));",
+        "finalize": "",
+        "libs": [],
+        "x": 1230,
+        "y": 500,
         "wires": []
     }
 ]

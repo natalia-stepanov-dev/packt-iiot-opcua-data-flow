@@ -199,6 +199,10 @@ vulnerability check `npm run audit:check`. See `.github/workflows/ci.yml`.
   cannot be reached, the points are lost. The flow logs the first error
   and, when writing works again, how many points were not written. The
   http request node itself also logs an error for every point.
+- After a 15 min suspend of the computer, the OPC UA client of the
+  plugin stayed stuck 2 times in 4: no data and no reconnect. After
+  30 s without signals the flow exits Node-RED, and Docker starts it
+  again. Without Docker, Node-RED stops and must be started by hand.
 - Tested only on Linux. On macOS and Windows, Docker runs containers in
   a virtual machine, so the server would show the values of that
   machine.

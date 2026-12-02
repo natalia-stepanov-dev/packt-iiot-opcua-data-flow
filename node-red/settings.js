@@ -1,4 +1,5 @@
 const lineProtocol = require("./lib/to-line-protocol.js");
+const { createSilenceWatchdog } = require("./lib/silence-watchdog.js");
 
 // Like the OPC UA server: no start with a wrong setting
 lineProtocol.checkDevice(process.env.GATEWAY_DEVICE);
@@ -33,6 +34,11 @@ module.exports = {
   // A function node cannot require a local file. It reads this with global.get()
   functionGlobalContext: {
     lineProtocol,
+    createSilenceWatchdog,
+    // A function node has no process. Status 1 = a problem, Docker starts Node-RED again
+    exitForRestart: () => process.exit(1),
+    // Silence is time when Node-RED was running: a suspend must not count
+    monotonicNow: () => performance.now(),
   },
   // Installs use the npm inside Node-RED, which has known vulnerabilities
   externalModules: {

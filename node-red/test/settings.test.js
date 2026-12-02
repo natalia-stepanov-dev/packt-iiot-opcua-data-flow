@@ -32,6 +32,35 @@ test("function nodes get the line protocol module", () => {
   );
 });
 
+test("function nodes get the silence watchdog", () => {
+  // The flow reads it with global.get("createSilenceWatchdog")
+  assert.equal(
+    settings.functionGlobalContext.createSilenceWatchdog,
+    require("../lib/silence-watchdog.js").createSilenceWatchdog,
+  );
+});
+
+test("function nodes get performance.now(), not Date.now()", () => {
+  // performance.now() counts from the start of the process, Date.now() from 1970
+  const difference = Math.abs(
+    settings.functionGlobalContext.monotonicNow() - performance.now(),
+  );
+
+  assert.ok(difference < 1000);
+});
+
+test("function nodes can exit Node-RED with status 1", () => {
+  const result = spawnSync(
+    process.execPath,
+    ["-e", 'require("./settings.js").functionGlobalContext.exitForRestart()'],
+    { cwd: path.join(__dirname, ".."), encoding: "utf8" },
+  );
+
+  assert.equal(result.status, 1);
+  // A missing function also gives status 1, but with an error text
+  assert.equal(result.stderr, "");
+});
+
 // A new process: this file has already loaded settings.js with all variables
 function loadSettings(env) {
   return spawnSync(process.execPath, ["-e", 'require("./settings.js")'], {
