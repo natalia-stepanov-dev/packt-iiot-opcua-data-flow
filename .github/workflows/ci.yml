@@ -44,6 +44,9 @@ jobs:
 
   audit:
     runs-on: ubuntu-24.04
+    # Reports, does not block: a fix in a dependency of Node-RED
+    # often waits for a Node-RED release. Dependabot alerts report it
+    continue-on-error: true
     timeout-minutes: 5
     strategy:
       # One red folder must not stop the check of the other
@@ -58,5 +61,4 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-      # node-red ignores moderate issues inside the npm that Node-RED bundles
       - run: npm run audit:check

@@ -6,14 +6,12 @@ An OPC UA server that publishes health data of the machine it runs on
 (CPU load and temperature, memory, disk, uptime), and a Node-RED edge
 that reads this data and writes it to InfluxDB.
 
-I am building it during the Coursera specialization
+Built during the Coursera specialization
 [Hands-On Industrial Internet of Things](https://www.coursera.org/specializations/packt-hands-on-industrial-internet-of-things)
-by Packt. The exercise of course 1 (Foundations of Industrial IoT) was the
-starting point. What I changed and why is in
+by Packt, starting from the course 1 exercise. What changed and why:
 [docs/changes-from-course.md](docs/changes-from-course.md).
 
-Status: the server, the edge and InfluxDB work. The edge writes all
-values to InfluxDB. Dashboards are not done yet.
+Status: the server, the edge and InfluxDB work. Dashboards: not done yet.
 
 ## Architecture
 
@@ -126,17 +124,13 @@ the admin token.
 | `OPCUA_PORT`           | server           | 26543     | OPC UA port                                 |
 | `LOG_LEVEL`            | server           | info      | Log level                                   |
 
-The server stops with an error if the user name or password is missing.
-Node-RED stops with an error if `GATEWAY_DEVICE` is missing or uses other
-characters, if `INFLUX_NODERED_TOKEN`, `OPCUA_ENDPOINT` or `INFLUX_URL` is
-missing, or if `INFLUX_URL` is not a URL.
+Without a required value, the service stops at start. Node-RED also
+stops if `GATEWAY_DEVICE` has other characters or `INFLUX_URL` is not
+a URL.
 
-InfluxDB reads its settings from `.env`, see `.env.example`. Docker
-Compose passes only `OPCUA_USER` and `OPCUA_PASSWORD` to the server;
-`OPCUA_PORT` and `LOG_LEVEL` work only without Docker.
-
-For Node-RED, Compose sets `OPCUA_ENDPOINT`, `INFLUX_URL` and `UI_HOST`
-itself; the other values come from `.env`.
+In Docker, Compose sets `OPCUA_ENDPOINT`, `INFLUX_URL` and `UI_HOST` for
+Node-RED. `OPCUA_PORT` and `LOG_LEVEL` work only without Docker.
+InfluxDB settings: see `.env.example`.
 
 ## Data
 
@@ -166,46 +160,36 @@ endpoint with `None`, but only to show its addresses. A session with
 (cd node-red && npm test)
 ```
 
-The server tests start their own server on port 26544. They can run
-while the server on port 26543 is running. The temperature test is
-skipped on machines without a sensor.
+The server tests use port 26544, so they can run next to the running
+server. Without a sensor, the temperature test is skipped.
 
-GitHub Actions runs these tests on every push to `main` and on pull
-requests, together with lint, the format check (server only) and the
-vulnerability check `npm run audit:check`. See `.github/workflows/ci.yml`.
+CI (`.github/workflows/ci.yml`) runs the tests, lint and the format
+check (server). It also runs `npm audit`, but a finding does not fail
+the build: Node-RED pins its dependencies, so a fix often waits for a
+Node-RED release. Dependabot alerts report new findings.
 
 ## Known limitations
 
-- The server accepts every client certificate. The connection is
-  encrypted and needs a password, but the client is not checked.
-- Node-RED accepts every server certificate. The connection is
-  encrypted, but the server is not checked.
-- The Node-RED editor has no password. It is only reachable on
-  `127.0.0.1`. Do not make port 1880 reachable from a network.
-- node-red-contrib-opcua writes the OPC UA password to the log when a
-  connection fails. `node-red/settings.js` replaces the password with
-  `***` in the Node-RED log.
-- node-red-contrib-opcua 0.2.355 uses an old node-opcua version with known
-  vulnerabilities. `node-red/package.json` replaces it with 2.187.18
-  (`overrides`). Check this after every update of the plugin.
-- Node-RED 5.0.10 includes its own npm with moderate vulnerabilities
-  (glob, minimatch). overrides cannot replace them. For Node-RED, the
-  vulnerability check ignores only moderate issues inside this npm
-  (`node-red/scripts/audit-check.js`). Node-RED uses this npm to install
-  nodes and modules from the editor; `node-red/settings.js` turns this off.
-- The development command for the server keeps the OPC UA password in
-  the shell history.
-- Node-RED writes to InfluxDB directly and has no buffer. If InfluxDB
-  cannot be reached, the points are lost. The flow logs the first error
-  and, when writing works again, how many points were not written. The
-  http request node itself also logs an error for every point.
-- After a 15 min suspend of the computer, the OPC UA client of the
-  plugin stayed stuck 2 times in 4: no data and no reconnect. After
-  30 s without signals the flow exits Node-RED, and Docker starts it
-  again. Without Docker, Node-RED stops and must be started by hand.
-- Tested only on Linux. On macOS and Windows, Docker runs containers in
-  a virtual machine, so the server would show the values of that
-  machine.
+- Certificates are not checked: the server accepts every client, and
+  Node-RED accepts every server. The connection is encrypted and needs
+  a password.
+- The Node-RED editor has no password. Keep port 1880 on `127.0.0.1`.
+- node-red-contrib-opcua logs the OPC UA password when a connection
+  fails. `node-red/settings.js` replaces it with `***`.
+- The plugin uses an old node-opcua with known vulnerabilities.
+  `node-red/package.json` replaces it with 2.187.18 (`overrides`).
+  Check this after every plugin update.
+- Node-RED pins tar 7.5.22 and has its own npm, both with known
+  vulnerabilities. Node-RED uses them only to install or upload nodes,
+  and `node-red/settings.js` turns this off (`POST /nodes` returns 404).
+- No buffer: if InfluxDB is down, points are lost. The flow logs how
+  many, the write node logs an error for every point.
+- After a 15 min suspend, the OPC UA client stayed stuck 2 times in 4.
+  After 30 s without data, the flow exits Node-RED and Docker starts it
+  again. Without Docker, start it by hand.
+- The server dev command keeps the OPC UA password in the shell history.
+- Tested only on Linux. Docker on macOS and Windows runs in a virtual
+  machine, so the server shows the values of that machine.
 
 ## Next steps
 

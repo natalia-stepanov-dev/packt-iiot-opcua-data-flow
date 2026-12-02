@@ -13,6 +13,6 @@
   },
   "scripts": {
     "test": "node --test \"test/**/*.test.js\"",
-    "audit:check": "node scripts/audit-check.js"
+    "audit:check": "npm audit --omit=dev"
   }
 }
