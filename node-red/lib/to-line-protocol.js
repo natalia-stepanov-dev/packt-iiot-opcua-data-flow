@@ -91,7 +91,8 @@ function createWriteFailureCounter() {
       if (failed === 0) {
         return null;
       }
-      const summary = `InfluxDB writes work again, ${failed} points were not written`;
+      // Not "points lost": after a timeout InfluxDB can still write the point (02.12.2026)
+      const summary = `InfluxDB writes work again, ${failed} writes failed`;
       // Without it, the next failure would give no error
       failed = 0;
       return summary;

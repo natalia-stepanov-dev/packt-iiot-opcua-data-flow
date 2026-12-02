@@ -184,7 +184,8 @@ Node-RED release. Dependabot alerts report new findings.
   vulnerabilities. Node-RED uses them only to install or upload nodes,
   and `node-red/settings.js` turns this off (`POST /nodes` returns 404).
 - No buffer: if InfluxDB is down, points are lost. The flow logs how
-  many, the write node logs an error for every point.
+  many writes failed, the write node logs an error for every point.
+  After a timeout (120 s), InfluxDB can still write the point.
 - After a 15 min suspend, the OPC UA client stayed stuck 2 times in 4.
   After 30 s without data, the flow exits Node-RED and Docker starts it
   again. Without Docker, start it by hand.

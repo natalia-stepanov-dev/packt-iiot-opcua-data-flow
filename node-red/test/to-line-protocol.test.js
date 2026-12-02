@@ -123,10 +123,7 @@ test("the first write after failed ones gives one summary", () => {
   failures.fail(401, "");
   failures.fail(401, "");
 
-  assert.equal(
-    failures.ok(),
-    "InfluxDB writes work again, 3 points were not written",
-  );
+  assert.equal(failures.ok(), "InfluxDB writes work again, 3 writes failed");
   // Not a summary for every good write, that would be 5 lines a second
   assert.equal(failures.ok(), null);
 });
