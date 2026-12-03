@@ -25,7 +25,9 @@ flowchart LR
 
 - `opcua-server/` - OPC UA server (Node.js, node-opcua)
 - `node-red/` - Node-RED edge: settings, flow, tests
-- `compose.yaml` - InfluxDB, the OPC UA server and Node-RED (Docker Compose)
+- `mosquitto/` - MQTT broker config
+- `compose.yaml` - InfluxDB, the OPC UA server, Node-RED and Mosquitto
+  (Docker Compose)
 
 ## Requirements
 
@@ -78,6 +80,7 @@ All services are only reachable from this computer:
 - InfluxDB: http://127.0.0.1:8086. To see the data, open Data Explorer:
   bucket `gateway`, field `value`.
 - OPC UA server: opc.tcp://127.0.0.1:26543
+- MQTT broker: mqtt://127.0.0.1:1883, no password yet.
 
 ### Without Docker (for development)
 

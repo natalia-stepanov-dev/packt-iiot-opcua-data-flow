@@ -61,7 +61,21 @@ services:
       OPCUA_PASSWORD: ${OPCUA_PASSWORD:?set OPCUA_PASSWORD in .env}
       INFLUX_NODERED_TOKEN: ${INFLUX_NODERED_TOKEN:?set INFLUX_NODERED_TOKEN in .env}
 
+  mosquitto:
+    image: eclipse-mosquitto:2.1.4-alpine@sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4
+    restart: unless-stopped
+    ports:
+      # Only this computer can connect
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      # Named volumes keep the owner from the image (user mosquitto)
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-log:/mosquitto/log
+
 volumes:
   influxdb-data:
   influxdb-config:
   opcua-pki:
+  mosquitto-data:
+  mosquitto-log:
