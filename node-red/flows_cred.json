@@ -6,5 +6,6 @@
     "a3d09c32f1a3e330": {},
     "bcce6a2bdd9622a2": {
         "password": "${INFLUX_NODERED_TOKEN}"
-    }
+    },
+    "ec2f592198c477f1": {}
 }

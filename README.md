@@ -20,6 +20,8 @@ flowchart LR
     host["This computer<br/>CPU, memory, disk"] --> server["opcua-server"]
     server -- "OPC UA<br/>SignAndEncrypt, user/password" --> nodered["node-red"]
     nodered -- "HTTP, line protocol<br/>write-only token" --> db[("InfluxDB")]
+    nodered -- "MQTT, line protocol" --> mqtt["Mosquitto"]
+    mqtt -.-> telegraf["Telegraf<br/>planned"] -.-> db
     db -.-> grafana["Grafana<br/>planned"]
 ```
 
@@ -80,7 +82,10 @@ All services are only reachable from this computer:
 - InfluxDB: http://127.0.0.1:8086. To see the data, open Data Explorer:
   bucket `gateway`, field `value`.
 - OPC UA server: opc.tcp://127.0.0.1:26543
-- MQTT broker: mqtt://127.0.0.1:1883, no password yet.
+- MQTT broker: mqtt://127.0.0.1:1883, no password yet. One topic per
+  signal: `sensors/<GATEWAY_DEVICE>/<OPC UA name, "." → "/", lower case>`,
+  for example `sensors/laptop/gateway/cpu/usage`. To see all messages:
+  `docker compose exec mosquitto mosquitto_sub -t 'sensors/#' -v`
 
 ### Without Docker (for development)
 

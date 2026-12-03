@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 
 const {
   toLineProtocol,
+  toMqttTopic,
   namespaceIndexOf,
   createStaleCounter,
   createWriteFailureCounter,
@@ -25,6 +26,25 @@ test("a Good value becomes one line with value, status and source time", () => {
     line,
     "gateway,device=laptop,signal=Gateway.Cpu.Usage value=9.84009840098401,status=0i 1795606355665",
   );
+});
+
+test("the MQTT topic is the OPC UA name with / and in lower case", () => {
+  const topic = toMqttTopic(cpuMessage, { device: "laptop" });
+
+  assert.equal(topic, "sensors/laptop/gateway/cpu/usage");
+});
+
+test("a signal name that would add topic levels is an error", () => {
+  // For example, a disk path in the name
+  const message = {
+    ...cpuMessage,
+    topic: "ns=2;s=Gateway.Disk./mnt/hdd.Usage",
+  };
+
+  assert.throws(() => toMqttTopic(message, { device: "laptop" }), {
+    message:
+      'signal "Gateway.Disk./mnt/hdd.Usage" may only use A-Z a-z 0-9 _ . -',
+  });
 });
 
 test("a Bad value keeps only the status, the 0 from the server is not a value", () => {

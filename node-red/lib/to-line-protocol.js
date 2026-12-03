@@ -1,10 +1,10 @@
-// Safe in line protocol tags and in MQTT topics (module 2) without escaping
-const DEVICE_NAME = /^[A-Za-z0-9_.-]+$/;
+// Safe in line protocol tags and in MQTT topics without escaping
+const SAFE_NAME = /^[A-Za-z0-9_.-]+$/;
 
 // settings.js calls it at start, toLineProtocol for every message
 function checkDevice(device) {
   // test() turns undefined into the text "undefined", and that would pass
-  if (typeof device !== "string" || !DEVICE_NAME.test(device)) {
+  if (typeof device !== "string" || !SAFE_NAME.test(device)) {
     throw new Error(
       `GATEWAY_DEVICE "${device}" may only use A-Z a-z 0-9 _ . -`,
     );
@@ -34,6 +34,18 @@ function toLineProtocol(msg, { device }) {
     : `status=${status}i`;
 
   return `gateway,device=${device},signal=${signal} ${fields} ${time}`;
+}
+
+// One topic per signal, so a subscriber can take one signal or a group (+, #)
+function toMqttTopic(msg, { device }) {
+  const signal = msg.topic.split(";s=")[1];
+  // A / in the name would add levels, + and # would make the topic invalid
+  if (!SAFE_NAME.test(signal)) {
+    throw new Error(`signal "${signal}" may only use A-Z a-z 0-9 _ . -`);
+  }
+  // Topics are case-sensitive. Lower case gives fewer typos when people type them
+  const path = signal.replaceAll(".", "/").toLowerCase();
+  return `sensors/${device}/${path}`;
 }
 
 // precision=ms must match the time that toLineProtocol writes
@@ -103,6 +115,7 @@ function createWriteFailureCounter() {
 module.exports = {
   checkDevice,
   toLineProtocol,
+  toMqttTopic,
   influxWriteUrl,
   namespaceIndexOf,
   createStaleCounter,

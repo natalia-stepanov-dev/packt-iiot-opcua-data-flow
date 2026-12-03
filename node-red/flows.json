@@ -21,6 +21,37 @@
         "userprivatekey": ""
     },
     {
+        "id": "ec2f592198c477f1",
+        "type": "mqtt-broker",
+        "name": "mosquitto",
+        "broker": "mosquitto",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
         "id": "d32b5d3eff2b7b6e",
         "type": "inject",
         "z": "b1828014b1a97944",
@@ -78,8 +109,8 @@
         "targetType": "full",
         "statusVal": "",
         "statusType": "auto",
-        "x": 1600,
-        "y": 400,
+        "x": 1640,
+        "y": 320,
         "wires": []
     },
     {
@@ -94,8 +125,8 @@
         "initialize": "// Flow memory survives a deploy, so start without an old index\nflow.set(\"ns\", undefined);",
         "finalize": "",
         "libs": [],
-        "x": 1240,
-        "y": 220,
+        "x": 1220,
+        "y": 180,
         "wires": [
             [
                 "851502ae721021f3"
@@ -156,8 +187,8 @@
         "authType": "",
         "senderr": false,
         "headers": [],
-        "x": 1450,
-        "y": 280,
+        "x": 1430,
+        "y": 240,
         "wires": [
             []
         ]
@@ -178,7 +209,8 @@
         "y": 400,
         "wires": [
             [
-                "bcce6a2bdd9622a2"
+                "bcce6a2bdd9622a2",
+                "fadaecd8166527cb"
             ]
         ]
     },
@@ -198,8 +230,8 @@
         "authType": "bearer",
         "senderr": false,
         "headers": [],
-        "x": 1420,
-        "y": 400,
+        "x": 1440,
+        "y": 340,
         "wires": [
             [
                 "feda286b36964b06",
@@ -219,8 +251,8 @@
         "initialize": "// One counter for the life of this node. See lib/to-line-protocol.js\nconst { createWriteFailureCounter } = global.get(\"lineProtocol\");\ncontext.set(\"failures\", createWriteFailureCounter());",
         "finalize": "",
         "libs": [],
-        "x": 1610,
-        "y": 460,
+        "x": 1650,
+        "y": 380,
         "wires": [
             []
         ]
@@ -266,8 +298,8 @@
         "links": [
             "75cb1f1f1bf832b5"
         ],
-        "x": 1405,
-        "y": 160,
+        "x": 1385,
+        "y": 120,
         "wires": []
     },
     {
@@ -290,9 +322,9 @@
         "id": "f8cf929d85870d80",
         "type": "comment",
         "z": "b1828014b1a97944",
-        "name": "One OPC UA session: namespace list → 5 signal subscriptions → InfluxDB",
+        "name": "One OPC UA session: namespace list → 5 signal subscriptions → InfluxDB and MQTT",
         "info": "",
-        "x": 540,
+        "x": 580,
         "y": 140,
         "wires": []
     },
@@ -313,7 +345,7 @@
         "onceDelay": 0.1,
         "topic": "tick",
         "x": 1020,
-        "y": 500,
+        "y": 600,
         "wires": [
             [
                 "8e2f6b4c1a7d9e30"
@@ -333,7 +365,45 @@
         "finalize": "",
         "libs": [],
         "x": 1230,
-        "y": 500,
+        "y": 600,
+        "wires": []
+    },
+    {
+        "id": "fadaecd8166527cb",
+        "type": "function",
+        "z": "b1828014b1a97944",
+        "name": "to mqtt topic",
+        "func": "// The code and its tests are in node-red/lib/to-line-protocol.js\nconst { toMqttTopic } = global.get(\"lineProtocol\");\n\nmsg.topic = toMqttTopic(msg, { device: env.get(\"GATEWAY_DEVICE\") });\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1430,
+        "y": 440,
+        "wires": [
+            [
+                "993b65621a4f6d4a"
+            ]
+        ]
+    },
+    {
+        "id": "993b65621a4f6d4a",
+        "type": "mqtt out",
+        "z": "b1828014b1a97944",
+        "name": "publish to MQTT",
+        "topic": "",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "ec2f592198c477f1",
+        "x": 1640,
+        "y": 440,
         "wires": []
     }
 ]
